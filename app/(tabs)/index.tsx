@@ -1,98 +1,172 @@
-import { Image } from 'expo-image';
-import { Platform, StyleSheet } from 'react-native';
+import { router, useFocusEffect } from 'expo-router';
+import { useCallback, useState } from 'react';
+import { Pressable, RefreshControl, ScrollView, StyleSheet, View } from 'react-native';
 
-import { HelloWave } from '@/components/hello-wave';
-import ParallaxScrollView from '@/components/parallax-scroll-view';
 import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
-import { Link } from 'expo-router';
+import { Colors } from '@/constants/theme';
+import { addMonths, monthLabel, monthStartFromDate } from '@/lib/dates';
+import { formatMoney } from '@/lib/format';
+import { apiJson } from '@/lib/api';
+import { IconSymbol } from '@/components/ui/icon-symbol';
+import { useColorScheme } from '@/hooks/use-color-scheme';
+import { useAuthStore } from '@/stores/auth-store';
 
-export default function HomeScreen() {
+type Summary = {
+  month: string;
+  income: number;
+  expense: number;
+  balance: number;
+  expenseByCategory: { category_id: string; name: string; color: string | null; spent: number }[];
+};
+
+export default function DashboardScreen() {
+  const colorScheme = useColorScheme() ?? 'light';
+  const tint = Colors[colorScheme].tint;
+  const user = useAuthStore((s) => s.user);
+  const currency = user?.currency ?? 'NGN';
+  const [month, setMonth] = useState(() => monthStartFromDate());
+  const [summary, setSummary] = useState<Summary | null>(null);
+  const [loading, setLoading] = useState(true);
+  const [refreshing, setRefreshing] = useState(false);
+
+  const load = useCallback(async () => {
+    try {
+      const s = await apiJson<Summary>(`/summary?month=${encodeURIComponent(month)}`);
+      setSummary(s);
+    } catch {
+      setSummary(null);
+    } finally {
+      setLoading(false);
+      setRefreshing(false);
+    }
+  }, [month]);
+
+  useFocusEffect(
+    useCallback(() => {
+      setLoading(true);
+      void load();
+    }, [load]),
+  );
+
+  const onRefresh = () => {
+    setRefreshing(true);
+    void load();
+  };
+
   return (
-    <ParallaxScrollView
-      headerBackgroundColor={{ light: '#A1CEDC', dark: '#1D3D47' }}
-      headerImage={
-        <Image
-          source={require('@/assets/images/partial-react-logo.png')}
-          style={styles.reactLogo}
-        />
-      }>
-      <ThemedView style={styles.titleContainer}>
-        <ThemedText type="title">Welcome!</ThemedText>
-        <HelloWave />
-      </ThemedView>
-      <ThemedView style={styles.stepContainer}>
-        <ThemedText type="subtitle">Step 1: Try it</ThemedText>
-        <ThemedText>
-          Edit <ThemedText type="defaultSemiBold">app/(tabs)/index.tsx</ThemedText> to see changes.
-          Press{' '}
-          <ThemedText type="defaultSemiBold">
-            {Platform.select({
-              ios: 'cmd + d',
-              android: 'cmd + m',
-              web: 'F12',
-            })}
-          </ThemedText>{' '}
-          to open developer tools.
-        </ThemedText>
-      </ThemedView>
-      <ThemedView style={styles.stepContainer}>
-        <Link href="/modal">
-          <Link.Trigger>
-            <ThemedText type="subtitle">Step 2: Explore</ThemedText>
-          </Link.Trigger>
-          <Link.Preview />
-          <Link.Menu>
-            <Link.MenuAction title="Action" icon="cube" onPress={() => alert('Action pressed')} />
-            <Link.MenuAction
-              title="Share"
-              icon="square.and.arrow.up"
-              onPress={() => alert('Share pressed')}
-            />
-            <Link.Menu title="More" icon="ellipsis">
-              <Link.MenuAction
-                title="Delete"
-                icon="trash"
-                destructive
-                onPress={() => alert('Delete pressed')}
-              />
-            </Link.Menu>
-          </Link.Menu>
-        </Link>
+    <ThemedView style={styles.container}>
+      <View style={styles.monthRow}>
+        <Pressable
+          onPress={() => setMonth((m) => addMonths(m, -1))}
+          style={({ pressed }) => [styles.monthBtn, pressed && { opacity: 0.6 }]}>
+          <ThemedText type="defaultSemiBold">‹</ThemedText>
+        </Pressable>
+        <ThemedText type="subtitle">{monthLabel(month)}</ThemedText>
+        <Pressable
+          onPress={() => setMonth((m) => addMonths(m, 1))}
+          style={({ pressed }) => [styles.monthBtn, pressed && { opacity: 0.6 }]}>
+          <ThemedText type="defaultSemiBold">›</ThemedText>
+        </Pressable>
+      </View>
 
-        <ThemedText>
-          {`Tap the Explore tab to learn more about what's included in this starter app.`}
-        </ThemedText>
-      </ThemedView>
-      <ThemedView style={styles.stepContainer}>
-        <ThemedText type="subtitle">Step 3: Get a fresh start</ThemedText>
-        <ThemedText>
-          {`When you're ready, run `}
-          <ThemedText type="defaultSemiBold">npm run reset-project</ThemedText> to get a fresh{' '}
-          <ThemedText type="defaultSemiBold">app</ThemedText> directory. This will move the current{' '}
-          <ThemedText type="defaultSemiBold">app</ThemedText> to{' '}
-          <ThemedText type="defaultSemiBold">app-example</ThemedText>.
-        </ThemedText>
-      </ThemedView>
-    </ParallaxScrollView>
+      <ScrollView
+        contentContainerStyle={styles.scroll}
+        refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} />}>
+        {loading && !summary ? (
+          <ThemedText>Loading…</ThemedText>
+        ) : summary ? (
+          <>
+            <ThemedView style={styles.card}>
+              <ThemedText type="defaultSemiBold">Balance (this month)</ThemedText>
+              <ThemedText type="title" style={{ marginTop: 4 }}>
+                {formatMoney(summary.balance, currency)}
+              </ThemedText>
+            </ThemedView>
+            <View style={styles.row}>
+              <ThemedView style={[styles.card, styles.half]}>
+                <ThemedText>Income</ThemedText>
+                <ThemedText type="defaultSemiBold" style={{ color: '#22c55e', marginTop: 4 }}>
+                  {formatMoney(summary.income, currency)}
+                </ThemedText>
+              </ThemedView>
+              <ThemedView style={[styles.card, styles.half]}>
+                <ThemedText>Expenses</ThemedText>
+                <ThemedText type="defaultSemiBold" style={{ color: '#ef4444', marginTop: 4 }}>
+                  {formatMoney(summary.expense, currency)}
+                </ThemedText>
+              </ThemedView>
+            </View>
+
+            <ThemedText type="subtitle" style={styles.section}>
+              Spending by category
+            </ThemedText>
+            {summary.expenseByCategory
+              .filter((c) => c.spent > 0)
+              .map((c) => (
+                <View key={c.category_id} style={styles.catRow}>
+                  <View style={[styles.dot, { backgroundColor: c.color ?? tint }]} />
+                  <ThemedText style={{ flex: 1 }}>{c.name}</ThemedText>
+                  <ThemedText type="defaultSemiBold">{formatMoney(c.spent, currency)}</ThemedText>
+                </View>
+              ))}
+            {summary.expenseByCategory.every((c) => c.spent <= 0) ? (
+              <ThemedText style={{ opacity: 0.7 }}>No expenses this month yet.</ThemedText>
+            ) : null}
+          </>
+        ) : (
+          <ThemedText>Could not load summary. Is the API running?</ThemedText>
+        )}
+      </ScrollView>
+
+      <Pressable
+        style={[styles.fab, { backgroundColor: tint }]}
+        onPress={() => router.push('/transaction/add')}
+        accessibilityRole="button"
+        accessibilityLabel="Add transaction">
+        <IconSymbol name="plus.circle.fill" size={28} color="#fff" />
+      </Pressable>
+    </ThemedView>
   );
 }
 
+const fabSize = 56;
+
 const styles = StyleSheet.create({
-  titleContainer: {
+  container: { flex: 1 },
+  monthRow: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 8,
+    justifyContent: 'space-between',
+    paddingHorizontal: 16,
+    paddingVertical: 12,
   },
-  stepContainer: {
-    gap: 8,
-    marginBottom: 8,
+  monthBtn: { padding: 8, minWidth: 44, alignItems: 'center' },
+  scroll: { padding: 16, paddingBottom: fabSize + 32, gap: 12 },
+  card: {
+    borderRadius: 12,
+    padding: 16,
+    borderWidth: StyleSheet.hairlineWidth,
+    borderColor: '#8884',
   },
-  reactLogo: {
-    height: 178,
-    width: 290,
-    bottom: 0,
-    left: 0,
+  row: { flexDirection: 'row', gap: 12 },
+  half: { flex: 1 },
+  section: { marginTop: 8 },
+  catRow: { flexDirection: 'row', alignItems: 'center', gap: 10, marginBottom: 8 },
+  dot: { width: 10, height: 10, borderRadius: 5 },
+  fab: {
     position: 'absolute',
+    right: 20,
+    bottom: 24,
+    width: fabSize,
+    height: fabSize,
+    borderRadius: fabSize / 2,
+    alignItems: 'center',
+    justifyContent: 'center',
+    elevation: 4,
+    shadowColor: '#000',
+    shadowOpacity: 0.2,
+    shadowRadius: 4,
+    shadowOffset: { width: 0, height: 2 },
   },
 });
