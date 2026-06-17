@@ -7,6 +7,8 @@ import { budgetsRouter } from './routes/budgets.js';
 import { categoriesRouter } from './routes/categories.js';
 import { transactionsRouter } from './routes/transactions.js';
 import { userRouter } from './routes/user.js';
+import { goalsRouter } from './routes/goals.js';
+import { billsRouter } from './routes/bills.js';
 
 dotenv.config();
 
@@ -25,6 +27,8 @@ app.use('/', userRouter);
 app.use('/categories', categoriesRouter);
 app.use('/transactions', transactionsRouter);
 app.use('/budgets', budgetsRouter);
+app.use('/goals', goalsRouter);
+app.use('/bills', billsRouter);
 
 app.use((_req, res) => {
   res.status(404).json({ error: 'Not found' });

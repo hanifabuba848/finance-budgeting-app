@@ -113,6 +113,18 @@ export default function DashboardScreen() {
             {summary.expenseByCategory.every((c) => c.spent <= 0) ? (
               <ThemedText style={{ opacity: 0.7 }}>No expenses this month yet.</ThemedText>
             ) : null}
+
+            <ThemedView style={[styles.card, { marginTop: 16, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }]}>
+              <View>
+                <ThemedText type="defaultSemiBold">Upcoming Bills</ThemedText>
+                <ThemedText style={{ opacity: 0.7, fontSize: 13 }}>Manage recurring payments</ThemedText>
+              </View>
+              <Pressable
+                style={{ backgroundColor: tint, paddingHorizontal: 16, paddingVertical: 8, borderRadius: 8 }}
+                onPress={() => router.push('/bills' as any)}>
+                <ThemedText style={{ color: '#fff', fontWeight: '600' }}>View</ThemedText>
+              </Pressable>
+            </ThemedView>
           </>
         ) : (
           <ThemedText>Could not load summary. Is the API running?</ThemedText>

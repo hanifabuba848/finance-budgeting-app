@@ -121,6 +121,18 @@ export default function BudgetScreen() {
                   {r.remaining < 0 ? 'Over by ' : 'Remaining '}
                   {formatMoney(Math.abs(r.remaining), currency)}
                 </ThemedText>
+                
+                {/* Budget Alerts */}
+                {r.spent > 0 && r.spent >= (0.8 * r.limit_amount) && r.remaining >= 0 && (
+                  <ThemedText style={{ color: '#f59e0b', marginTop: 8, fontWeight: '600', fontSize: 13 }}>
+                    ⚠️ Nearing your limit! You've spent {((r.spent / r.limit_amount) * 100).toFixed(0)}%.
+                  </ThemedText>
+                )}
+                {r.remaining < 0 && (
+                  <ThemedText style={{ color: '#ef4444', marginTop: 8, fontWeight: '600', fontSize: 13 }}>
+                    🚨 You have exceeded your budget!
+                  </ThemedText>
+                )}
               </View>
             ))}
 

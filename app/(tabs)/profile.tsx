@@ -40,6 +40,10 @@ export default function ProfileScreen() {
         {API_URL || '(set EXPO_PUBLIC_API_URL)'}
       </ThemedText>
 
+      <Pressable style={[styles.catButton, { borderColor: tint }]} onPress={() => router.push('/categories' as any)}>
+        <ThemedText style={[styles.catButtonText, { color: tint }]}>Manage Custom Categories</ThemedText>
+      </Pressable>
+
       <Pressable style={[styles.button, { backgroundColor: tint }]} onPress={() => void onLogout()}>
         <ThemedText style={styles.buttonText}>Log out</ThemedText>
       </Pressable>
@@ -52,10 +56,18 @@ const styles = StyleSheet.create({
   rowLabel: { opacity: 0.65, fontSize: 13, marginTop: 12 },
   mt: { marginTop: 8 },
   button: {
-    marginTop: 32,
+    marginTop: 16,
     paddingVertical: 14,
     borderRadius: 10,
     alignItems: 'center',
   },
   buttonText: { color: '#fff', fontWeight: '600', fontSize: 16 },
+  catButton: {
+    marginTop: 32,
+    paddingVertical: 14,
+    borderRadius: 10,
+    alignItems: 'center',
+    borderWidth: 1,
+  },
+  catButtonText: { fontWeight: '600', fontSize: 16 },
 });
